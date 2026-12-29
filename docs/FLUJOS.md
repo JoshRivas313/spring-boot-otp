@@ -1,14 +1,127 @@
 # Flujos
 
-Diagramas complementarios a los dos flujos de uso del README: [Flujo 1: Generación Local](../README.md#flujo-1-generación-local-motor-interno) y [Flujo 2: Twilio por Sesión](../README.md#flujo-2-twilio-por-sesión).
+[Volver al README](../README.md)
 
-## Contenido
+## Los tres caminos
 
-- [Generar un código, paso a paso](#generar-un-código-paso-a-paso)
-- [Verificar un código](#verificar-un-código)
-- [Ciclo de vida de un código](#ciclo-de-vida-de-un-código)
-- [Qué proveedor envía cada flujo](#qué-proveedor-envía-cada-flujo)
-- [Verificar un código HOTP o TOTP](#verificar-un-código-hotp-o-totp)
+### Por correo
+
+```mermaid
+sequenceDiagram
+    participant Usuario
+    participant correo.html
+    participant Backend
+    participant Store as Almacén de códigos
+    participant Correo as Proveedor de correo
+
+    Usuario->>correo.html: Elige "Probar con mi correo" e ingresa su email
+    correo.html->>Backend: POST /api/email/otps<br/>{email, digits, durationSeconds, message}
+    Backend->>Backend: Comprobar el límite de envíos (destino e IP)
+    alt Límite superado
+        Backend-->>correo.html: 429 RATE_LIMIT_EXCEEDED
+    else Permitido
+        Backend->>Store: Invalidar códigos anteriores del correo
+        Backend->>Backend: Generar código + hashear con HMAC-SHA256
+        Backend->>Store: Guardar {hash, intentos, expira}
+        Backend->>Correo: Enviar el mensaje con el código
+        Correo-->>Usuario: Correo con el código
+        Backend-->>correo.html: 201 Código enviado
+    end
+
+    Usuario->>correo.html: Ingresa el código recibido
+    correo.html->>Backend: POST /api/email/otps/verify<br/>{email, code}
+    Backend->>Store: Reclamar el código (operación atómica)
+    alt Correcto
+        Backend-->>correo.html: 200 verificado
+    else Incorrecto, expirado o bloqueado
+        Backend-->>correo.html: 401, 410 o 423 con su código de error
+    end
+```
+
+**Cuándo usarlo:** probar el flujo completo sin ninguna cuenta. El backend hace exactamente lo mismo que con SMS; solo cambia el canal de entrega.
+
+### Por SMS, con tu cuenta de Twilio
+
+```mermaid
+sequenceDiagram
+    participant Usuario
+    participant Backend
+    participant Twilio
+    participant sms.html
+    participant Store as Almacén de códigos
+
+    Usuario->>sms.html: Abre sms.html
+    Usuario->>sms.html: Ingresa credenciales Twilio
+    sms.html->>Backend: POST /api/twilio/connect<br/>{accountSid, authToken, verifyServiceSid, phoneNumber}
+    Backend->>Twilio: Validar credenciales (consulta el Verify Service)
+    Twilio-->>Backend: OK / Error
+    alt Credenciales válidas
+        Backend->>Backend: Guardar en HttpSession (15 min)
+        Backend-->>sms.html: 200 connected
+        sms.html->>sms.html: Muestra el paso de envío
+    else Inválidas
+        Backend-->>sms.html: 401 TWILIO_CREDENTIALS_INVALID
+    end
+
+    Usuario->>sms.html: Ingresa celular, dígitos y expiración
+    sms.html->>Backend: POST /api/twilio/otps<br/>{cellphone, digits, durationSeconds}
+    Backend->>Backend: Generar código + hashear
+    Backend->>Store: Guardar hash, expiración e intentos
+    Backend->>Twilio: Enviar SMS con las credenciales de la sesión
+    Twilio-->>Usuario: SMS con el código
+    Backend-->>sms.html: 201
+
+    Usuario->>sms.html: Ingresa el código recibido
+    sms.html->>Backend: POST /api/twilio/otps/verify<br/>{cellphone, code}
+    Backend->>Store: Reclamar el código (operación atómica)
+    alt Correcto
+        Backend-->>sms.html: 200 verificado
+        sms.html->>sms.html: Resultado
+    else Incorrecto, expirado o bloqueado
+        Backend-->>sms.html: 401, 410 o 423 con su código de error
+    end
+
+    Usuario->>sms.html: Botón Cambiar configuración
+    sms.html->>Backend: POST /api/twilio/disconnect
+    Backend->>Backend: Borrar las credenciales de la sesión
+    sms.html->>sms.html: Vuelve a pedir las credenciales
+```
+
+**Cuándo usarlo:** probar el flujo completo con SMS reales desde la interfaz web, con la cuenta de Twilio propia. Twilio solo valida las credenciales y entrega el SMS; el código lo genera y lo verifica el backend.
+
+### Directo por la API
+
+```mermaid
+sequenceDiagram
+    participant Cliente
+    participant Backend
+    participant SMS as SMS Provider
+    participant Store as Almacén de códigos
+
+    Cliente->>Backend: POST /otps<br/>{cellphone, digits, durationSeconds}
+    Backend->>Store: Invalidar códigos anteriores del celular
+    Backend->>Backend: Generar código con SecureRandom
+    Backend->>Backend: Hashear con HMAC-SHA256
+    Backend->>Store: Guardar {hash, intentos, expira}
+    Backend->>SMS: Mandar SMS con código
+    SMS-->>Cliente: SMS recibido
+    Backend-->>Cliente: 201 Código enviado
+
+    Cliente->>Backend: POST /otps/verify<br/>{cellphone, code}
+    Backend->>Store: Buscar código por celular
+    Backend->>Backend: Validar estado, intentos, expiración
+    alt Código válido
+        Backend->>Store: Marcar como usado
+        Backend-->>Cliente: 200 Código verificado
+    else Código incorrecto
+        Backend->>Store: Incrementar intentos
+        Backend-->>Cliente: 401 OTP_INVALID (423 OTP_BLOCKED si fue el último intento)
+    else Expirado, usado, invalidado, bloqueado o inexistente
+        Backend-->>Cliente: 410, 409, 423 o 404 con su código de error
+    end
+```
+
+**Cuándo usarlo:** pruebas de la API, demo local y cuando no se tiene una cuenta de Twilio. Con el proveedor `console` el código aparece en el log de la aplicación en lugar de llegar por SMS.
 
 ---
 

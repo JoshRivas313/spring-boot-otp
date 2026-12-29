@@ -1,5 +1,7 @@
 # API
 
+[Volver al README](../README.md)
+
 Referencia de los endpoints. La documentación interactiva se genera con springdoc-openapi:
 
 - Swagger UI: `http://localhost:8080/swagger-ui.html` (redirige a `/swagger-ui/index.html`)
@@ -32,7 +34,7 @@ Referencia de los endpoints. La documentación interactiva se genera con springd
 - **Tope diario de envíos:** si se define `OTP_DAILY_SEND_LIMIT`, el servicio no envía más de ese número de códigos en 24 horas, sumando todos los destinos. Al llegar responde `503 DAILY_QUOTA_EXCEEDED` con un mensaje para el usuario. Protege la cuota del proveedor (Brevo gratis: 300 al día).
 - **Límite de verificaciones:** aparte del anterior, los endpoints `/verify` aceptan por defecto 10 verificaciones por destino y 30 por IP cada 10 minutos, correctas o no; la siguiente responde `429 RATE_LIMIT_EXCEEDED`. Frena la fuerza bruta que reparte intentos entre códigos nuevos o entre destinos.
 - **Bloqueo de HOTP y TOTP:** 3 fallos bloquean la credencial de ese destino y propósito durante `OTP_LOCK_SECONDS` (600 s). Mientras dura, enviar y verificar responden `423 OTP_BLOCKED`; pedir otro código no lo levanta.
-- **IP del cliente:** la fija Tomcat confiando solo en proxies conocidos; ver [IP del cliente](../README.md#ip-del-cliente).
+- **IP del cliente:** la fija Tomcat confiando solo en proxies conocidos; ver [IP del cliente](./INSTALACION.md#ip-del-cliente).
 
 ---
 

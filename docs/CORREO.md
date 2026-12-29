@@ -1,5 +1,7 @@
 # Correo
 
+[Volver al README](../README.md)
+
 El canal de correo envía el código a una dirección de email en lugar de un celular. No necesita ninguna cuenta para el visitante: escribe su correo y recibe el código. El resto del flujo (hash, expiración, intentos, verificación atómica) es el mismo que con SMS.
 
 ## Contenido

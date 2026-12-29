@@ -1,5 +1,7 @@
 # Base de datos
 
+[Volver al README](../README.md)
+
 Este documento describe el modo MongoDB. Por defecto el servicio guarda los códigos en memoria y no usa ninguna base de datos (ver [Almacenamiento en memoria](#almacenamiento-en-memoria)). Con el perfil `mongo` (`SPRING_PROFILES_ACTIVE=mongo`) los guarda en la colección `otps` de la base indicada por `MONGODB_URI` (por defecto `otp_service`).
 
 ## Contenido
@@ -157,7 +159,7 @@ Sin el perfil `mongo`, `InMemoryOtpPersistenceAdapter` implementa el mismo puert
 ## Datos que se guardan
 
 - El código nunca se guarda, solo su hash con clave (HMAC-SHA256 con `OTP_HASH_SECRET`).
-- El destino (celular o correo) se guarda en claro. Es un dato personal. Es un dato personal: la retención por defecto es de 24 horas después de la expiración, siempre que el índice TTL esté activo (perfil `mongo`). En memoria desaparece al reiniciar o cuando lo purga la aplicación. Con el almacenamiento en memoria, al llegar a `OTP_MEMORY_MAX_ENTRIES` se descarta la credencial menos usada, no la más antigua.
+- El destino (celular o correo) se guarda en claro. Es un dato personal: la retención por defecto es de 24 horas después de la expiración, siempre que el índice TTL esté activo (perfil `mongo`). En memoria desaparece al reiniciar o cuando lo purga la aplicación. Con el almacenamiento en memoria, al llegar a `OTP_MEMORY_MAX_ENTRIES` se descarta la credencial menos usada, no la más antigua.
 - El secreto de HOTP y TOTP de cada destino se guarda cifrado con AES-256-GCM. Sin `OTP_SECRET_ENCRYPTION_KEY` no se puede descifrar; si esa clave se pierde o se cambia, los secretos guardados dejan de servir.
 - Las credenciales de Twilio no se guardan en la base de datos: viven en la sesión HTTP (ver [PROVEEDORES_SMS.md](./PROVEEDORES_SMS.md)).
-- Un código de 6 dígitos tiene un millón de combinaciones. Si alguien obtiene la base de datos y la clave `OTP_HASH_SECRET`, puede recuperar los códigos por fuerza bruta. Por eso hay que cambiar la clave por defecto (`dev-only-secret-change-me`); la aplicación lo avisa en el arranque.
+- Un código de 6 dígitos tiene un millón de combinaciones. Si alguien obtiene la base de datos y la clave `OTP_HASH_SECRET`, puede recuperar los códigos por fuerza bruta. Por eso la aplicación no arranca sin una clave propia, salvo en el perfil `dev`.
