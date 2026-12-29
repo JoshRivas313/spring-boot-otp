@@ -2,7 +2,7 @@
 
 ### ¿Qué pasa si alguien intenta usar dos veces el mismo código?
 
-[![CI](https://github.com/JoshRivas313/OTP-Service/actions/workflows/ci.yml/badge.svg)](https://github.com/JoshRivas313/OTP-Service/actions/workflows/ci.yml) ![Java 21](https://img.shields.io/badge/Java-21-orange) ![Spring Boot 4.1](https://img.shields.io/badge/Spring%20Boot-4.1-green) ![MongoDB opcional](https://img.shields.io/badge/MongoDB-opcional-47A248) ![Licencia MIT](https://img.shields.io/badge/Licencia-MIT-lightgrey)
+[![CI](https://github.com/JoshRivas313/spring-boot-otp/actions/workflows/ci.yml/badge.svg)](https://github.com/JoshRivas313/spring-boot-otp/actions/workflows/ci.yml) ![Java 21](https://img.shields.io/badge/Java-21-orange) ![Spring Boot 4.1](https://img.shields.io/badge/Spring%20Boot-4.1-green) ![MongoDB opcional](https://img.shields.io/badge/MongoDB-opcional-47A248) ![Licencia MIT](https://img.shields.io/badge/Licencia-MIT-lightgrey)
 
 Son los códigos que te llegan por SMS o correo para entrar a una cuenta o confirmar un pago. Este servicio los crea, los envía y comprueba que **cada uno sirva una sola vez**.
 
